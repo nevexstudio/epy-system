@@ -1,0 +1,75 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: epi_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-epi_system}
+      POSTGRES_USER: ${POSTGRES_USER:-epi_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/database/migrations:/docker-entrypoint-initdb.d
+    expose:
+      - "5432"
+    networks:
+      - epi_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-epi_user} -d ${POSTGRES_DB:-epi_system}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: epi_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-4000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-epi_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-epi_system}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
+      SEED_PASS_BUNZL: ${SEED_PASS_BUNZL:-Bunzl@123}
+      SEED_PASS_SP: ${SEED_PASS_SP:-Sp@123}
+      SEED_PASS_ADMIN: ${SEED_PASS_ADMIN:-Admin@123}
+    volumes:
+      - ./import:/app/import
+    expose:
+      - "4000"
+    networks:
+      - epi_db
+      - epi_web
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: epi_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3005:80"
+    networks:
+      - epi_web
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  epi_db:
+    driver: bridge
+  epi_web:
+    driver: bridge

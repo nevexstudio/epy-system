@@ -1,0 +1,28 @@
+{
+  "name": "epi-system-backend",
+  "version": "1.0.0",
+  "description": "Backend EPI/SST Portfolio System",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "import:produtos": "node src/scripts/import.js",
+    "update:ca": "node src/scripts/update_ca_vencimentos.js",
+    "seed": "node src/scripts/seed.js",
+    "seed:multiportfolio": "node src/scripts/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "exceljs": "^4.4.0",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.11.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
